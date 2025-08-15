@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Enhanced Message Styling */
+        .chat-message {
+            max-width: 85%;
+            margin: 12px;
+            padding: 16px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .user-message {
+            background-color: #e3f2fd;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message {
+            background-color: #ffffff;
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Enhanced Markdown Styling */
+        .markdown-content h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e40af;
+            margin: 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .markdown-content h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2563eb;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .markdown-content p {
+            margin: 0.75rem 0;
+            line-height: 1.6;
+        }
+
+        .markdown-content ul {
+            margin: 0.75rem 0;
+            padding-left: 1.5rem;
+        }
+
+        .markdown-content li {
+            margin: 0.5rem 0;
+            position: relative;
+        }
+
+        .markdown-content li::before {
+            content: "•";
+            color: #2563eb;
+            position: absolute;
+            left: -1rem;
+        }
+
+        /* Enhanced Emoji Styling */
+        .emoji {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            font-size: 1.25rem;
+        }
+
+        .emoji.hospital { background-color: #e3f2fd; }
+        .emoji.medication { background-color: #e8f5e9; }
+        .emoji.warning { background-color: #fff3e0; }
+        .emoji.stats { background-color: #f3e5f5; }
+        .emoji.clipboard { background-color: #f1f8e9; }
+        .emoji.doctor { background-color: #e8eaf6; }
+        .emoji.research { background-color: #e0f2f1; }
+        .emoji.book { background-color: #f9fbe7; }
+        .emoji.search { background-color: #e1f5fe; }
+        .emoji.alert { background-color: #fbe9e7; }
+
+        /* Typing Indicator Animation */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 24px;
+            background-color: #ffffff;
+            border-radius: 20px;
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #93c5fd;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        /* Section Styling */
+        .markdown-section {
+            background-color: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* Animation Keyframes */
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar */
+        #chatMessages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chatMessages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        #chatMessages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        #chatMessages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Service Button Hover Effect */
+        .service-button {
+            transition: all 0.3s ease;
+        }
+
+        .service-button:hover {
+            transform: translateX(8px);
+        }
+
+        /* Additional Medical Styling */
+        .medical-alert {
+            background-color: #fee2e2;
+            border-left: 4px solid #ef4444;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0.5rem;
+        }
+
+        .medical-info {
+            background-color: #e0f2fe;
+            border-left: 4px solid #0ea5e9;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0.5rem;
+        }
+
+        .stat-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin: 0.5rem 0;
+        }
+
+        .stat-box .title {
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body class="h-screen">
+    <div class="container mx-auto h-full flex shadow-lg bg-white">
+        <!-- Sidebar -->
+        <div class="w-1/3 bg-white p-6 border-r border-gray-200">
+            <h1 class="text-2xl font-bold mb-8 text-blue-900 flex items-center">
+                <i class="fas fa-heartbeat mr-3 text-red-500"></i>
+                Healthcare AI Assistant
+            </h1>
+            
+            <div class="space-y-4">
+                <button onclick="setActiveMode('clinical')" 
+                        class="service-button w-full text-left p-4 hover:bg-blue-50 rounded-lg flex items-center">
+                    <i class="fas fa-user-md text-blue-600 mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold text-gray-800">Clinical Decision Support</div>
+                        <div class="text-sm text-gray-500">Find similar cases & treatments</div>
+                    </div>
+                </button>
+                
+                <button onclick="setActiveMode('literature')" 
+                        class="service-button w-full text-left p-4 hover:bg-blue-50 rounded-lg flex items-center">
+                    <i class="fas fa-book-medical text-green-600 mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold text-gray-800">Medical Literature</div>
+                        <div class="text-sm text-gray-500">Search research & trials</div>
+                    </div>
+                </button>
+                
+                <button onclick="setActiveMode('symptom')" 
+                        class="service-button w-full text-left p-4 hover:bg-blue-50 rounded-lg flex items-center">
+                    <i class="fas fa-stethoscope text-purple-600 mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold text-gray-800">Symptom Navigator</div>
+                        <div class="text-sm text-gray-500">Analyze symptoms & get guidance</div>
+                    </div>
+                </button>
+                
+                <button onclick="setActiveMode('drug')" 
+                        class="service-button w-full text-left p-4 hover:bg-blue-50 rounded-lg flex items-center">
+                    <i class="fas fa-pills text-orange-600 mr-3 text-xl"></i>
+                    <div>
+                        <div class="font-semibold text-gray-800">Drug Interaction</div>
+                        <div class="text-sm text-gray-500">Check medication safety</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="mt-8 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-semibold text-blue-900 mb-2 flex items-center">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    How to use
+                </h3>
+                <p class="text-sm text-gray-600">
+                    Select a service from above, then either choose from example questions or type your own query. Our AI will analyze medical data and provide detailed insights.
+                </p>
+            </div>
+        </div>
+
+        <!-- Chat Interface -->
+        <div class="w-2/3 flex flex-col bg-white">
+            <div class="p-4 border-b border-gray-200">
+                <h2 id="chatTitle" class="text-xl font-semibold text-gray-800 flex items-center">
+                    <i class="fas fa-comments mr-2 text-blue-500"></i>
+                    Select a Service
+                </h2>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto bg-gray-50">
+                <!-- Welcome message -->
+                <div class="chat-message bot-message">
+                    <h2><i class="fas fa-robot text-blue-500"></i> Welcome!</h2>
+                    <p>Please select a service from the left sidebar to begin. I can help you with:</p>
+                    <ul class="mt-2">
+                        <li>Finding similar clinical cases</li>
+                        <li>Searching medical literature</li>
+                        <li>Analyzing symptoms</li>
+                        <li>Checking drug interactions</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-gray-200 bg-white">
+                <div class="flex space-x-4">
+                    <input type="text" id="userInput" 
+                           class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="Type your question..." disabled>
+                    <button onclick="sendMessage()" 
+                            class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                            id="sendButton" disabled>
+                        <i class="fas fa-paper-plane"></i>
+                        Send
+                    </button>
+                </div>
+                <div id="suggestionArea" class="mt-4">
+                    <!-- Suggestions will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = '';
+        const suggestions = {
+            clinical: [
+                "45-year-old patient with persistent cough (3 weeks), low-grade fever 99.5°F, fatigue, and history of asthma. Find similar cases.",
+                "Teenager with severe abdominal pain in right lower quadrant, nausea, and fever 101°F. Need treatment outcomes."
+            ],
+            literature: [
+                "Recent studies on immunotherapy effectiveness in stage 3 melanoma patients who failed traditional chemotherapy.",
+                "Find clinical trials and research papers about new treatment approaches for type 2 diabetes patients who are resistant to metformin."
+            ],
+            symptom: [
+                "Sharp chest pain on left side, worse when breathing deeply, with shortness of breath and dizziness for past 2 days.",
+                "6-year-old with high fever (102°F) for 3 days, red rash spreading from face to body, very tired and irritable."
+            ],
+            drug: [
+                "Check interactions: Lisinopril (20mg daily), Metformin (1000mg twice daily), and new Ibuprofen prescription.",
+                "Analyze risks: Sertraline (50mg daily) with Omeprazole and occasional OTC Benadryl for sleep."
+            ]
+        };
+
+        const modeIcons = {
+            clinical: '<i class="fas fa-user-md text-blue-600"></i>',
+            literature: '<i class="fas fa-book-medical text-green-600"></i>',
+            symptom: '<i class="fas fa-stethoscope text-purple-600"></i>',
+            drug: '<i class="fas fa-pills text-orange-600"></i>'
+        };
+
+        function setActiveMode(mode) {
+            currentMode = mode;
+            document.getElementById('userInput').disabled = false;
+            document.getElementById('sendButton').disabled = false;
+            
+            const titles = {
+                clinical: 'Clinical Decision Support',
+                literature: 'Medical Literature Search',
+                symptom: 'Symptom Navigator',
+                drug: 'Drug Interaction Analysis'
+            };
+            
+            document.getElementById('chatTitle').innerHTML = ${modeIcons[mode]} ${titles[mode]};
+            document.getElementById('chatMessages').innerHTML = '';
+            showSuggestions(mode);
+        }
+
+        function showSuggestions(mode) {
+            const suggestionArea = document.getElementById('suggestionArea');
+            suggestionArea.innerHTML = `
+                <p class="mb-3 text-gray-600 flex items-center">
+                    <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                    Example questions:
+                </p>
+            `;
+            
+            suggestions[mode].forEach(suggestion => {
+                const button = document.createElement('button');
+                button.className = 'text-left text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-2 rounded-lg block mb-2 w-full transition-colors';
+                button.onclick = () => useSuggestion(suggestion);
+                button.textContent = suggestion;
+                suggestionArea.appendChild(button);
+            });
+        }
+
+        function useSuggestion(text) {
+            document.getElementById('userInput').value = text;
+        }
+
+        function addMessage(text, sender) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = chat-message ${sender}-message;
+            
+            if (sender === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="flex items-center gap-2 mb-2">
+                        <i class="fas fa-user text-blue-500"></i>
+                        <span class="font-semibold">You</span>
+                    </div>
+                    <p>${text}</p>
+                `;
+            } else {
+                // Format AI response with sections and emojis
+                messageDiv.innerHTML = formatAIResponse(text);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatAIResponse(text) {
+            // Split response into sections based on emoji headers
+            const sections = text.split(/(?=🏥|💊|⚠|📊|📋|📚|🔬|📈|🔮|🔍|👨‍⚕|🚨)/g);
+            
+            let formattedResponse = `
+                <div class="flex items-center gap-2 mb-3">
+                    <i class="fas fa-robot text-blue-500"></i>
+                    <span class="font-semibold">AI Assistant</span>
+                </div>
+            `;
+            
+            sections.forEach(section => {
+                if (section.trim()) {
+                    formattedResponse += `
+                        <div class="markdown-section">
+                            ${section}
+                        </div>
+                    `;
+                }
+            });
+            
+            return formattedResponse;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Disable input while processing
+            input.disabled = true;
+            document.getElementById('sendButton').disabled = true;
+
+            // Add user message
+            addMessage(message, 'user');
+
+            // Show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'chat-message bot-message typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            document.getElementById('chatMessages').appendChild(typingDiv);
+
+            try {
+                // Send request to backend
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        type: currentMode,
+                        query: message
+                    })
+                });
+
+                const data = await response.json();
+
+                // Remove typing indicator
+                typingDiv.remove();
+
+                // Add AI response
+                if (data.status === 'success') {
+                    addMessage(data.response, 'bot');
+                } else {
+                    addMessage('I apologize, but I encountered an error processing your request. Please try again.', 'bot');
+                }
+            } catch (error) {
+                // Remove typing indicator
+                typingDiv.remove();
+                
+                // Show error message
+                addMessage('I apologize, but I encountered a technical error. Please try again later.', 'bot');
+            }
+
+            // Re-enable input
+            input.disabled = false;
+            document.getElementById('sendButton').disabled = false;
+            input.value = '';
+            input.focus();
+        }
+
+        // Enable enter key for sending messages
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!this.disabled) {
+                    sendMessage();
+                }
+            }
+        });
+
+        // Error handler for network issues
+        window.onerror = function(msg, url, line) {
+            console.error('Error: ' + msg);
+            addMessage('I apologize, but I encountered a technical error. Please try again later.', 'bot');
+            return false;
+        };
+    </script>
+</body>
+</html>
